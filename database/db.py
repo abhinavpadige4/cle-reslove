@@ -9,6 +9,14 @@ def get_connection():
     return connection
 
 
+def _ensure_column(cursor, table, column, declaration):
+    columns = [row[1] for row in cursor.execute(f"PRAGMA table_info({table})")]
+    if column not in columns:
+        cursor.execute(
+            f"ALTER TABLE {table} ADD COLUMN {column} {declaration}"
+        )
+
+
 def create_tables():
     connection = get_connection()
 
@@ -54,9 +62,13 @@ def create_tables():
             subject TEXT NOT NULL,
             description TEXT NOT NULL,
             status TEXT DEFAULT 'Open',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            session_id TEXT
         )
     """)
+
+    # Migration for databases created before session linking
+    _ensure_column(cursor, "tickets", "session_id", "TEXT")
 
     # Insert sample orders
     sample_orders = [
@@ -113,6 +125,59 @@ def get_chat_history(session_id):
 
     return messages
 
+
+def add_ticket(customer_id, subject, description, session_id=None):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        INSERT INTO tickets (customer_id, subject, description, session_id)
+        VALUES (?, ?, ?, ?)
+    """, (customer_id, subject, description, session_id))
+
+    ticket_id = cursor.lastrowid
+    connection.commit()
+    connection.close()
+
+    return ticket_id
+
+
+def get_tickets(status=None):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    if status:
+        cursor.execute("""
+            SELECT ticket_id, customer_id, subject, description,
+                   status, created_at, session_id
+            FROM tickets
+            WHERE status = ?
+            ORDER BY ticket_id DESC
+        """, (status,))
+    else:
+        cursor.execute("""
+            SELECT ticket_id, customer_id, subject, description,
+                   status, created_at, session_id
+            FROM tickets
+            ORDER BY ticket_id DESC
+        """)
+
+    tickets = cursor.fetchall()
+    connection.close()
+
+    return tickets
+
+
+def update_ticket_status(ticket_id, status):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        UPDATE tickets SET status = ? WHERE ticket_id = ?
+    """, (status, ticket_id))
+
+    connection.commit()
+    connection.close()
 
 
 if __name__ == "__main__":

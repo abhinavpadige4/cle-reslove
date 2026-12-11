@@ -16,6 +16,9 @@ GROQ_MODEL = "openai/gpt-oss-20b"
 # Application configuration
 APP_NAME = "AI Customer Support Assistant"
 
+# Staff access control
+STAFF_ACCESS_CODE = os.getenv("STAFF_ACCESS_CODE", "shopease-staff")
+
 # Database configuration
 DATABASE_PATH = BASE_DIR / "database" / "support.db"
 

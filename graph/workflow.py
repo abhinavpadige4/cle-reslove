@@ -24,6 +24,14 @@ def route_by_intent(state: SupportState):
     return "knowledge"
 
 
+def route_after_knowledge(state: SupportState):
+    return "escalation" if state.get("needs_human") else "end"
+
+
+def route_after_action(state: SupportState):
+    return "escalation" if state.get("needs_human") else "end"
+
+
 def build_workflow():
 
     graph = StateGraph(SupportState)
@@ -45,8 +53,24 @@ def build_workflow():
         }
     )
 
-    graph.add_edge("knowledge", END)
-    graph.add_edge("action", END)
+    graph.add_conditional_edges(
+        "knowledge",
+        route_after_knowledge,
+        {
+            "escalation": "escalation",
+            "end": END
+        }
+    )
+
+    graph.add_conditional_edges(
+        "action",
+        route_after_action,
+        {
+            "escalation": "escalation",
+            "end": END
+        }
+    )
+
     graph.add_edge("escalation", END)
 
     return graph.compile()

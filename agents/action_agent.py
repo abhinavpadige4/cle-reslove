@@ -2,7 +2,7 @@
 from tools.order_tools import get_order_status
 from tools.ticket_tools import create_support_ticket
 
-def action_agent(intent, customer_message, order_id=None):
+def action_agent(intent, customer_message, order_id=None, session_id=None):
     if intent == "order_status":
 
         if not order_id:
@@ -33,7 +33,8 @@ def action_agent(intent, customer_message, order_id=None):
         result = create_support_ticket(
             customer_id="CUST1001",
             subject="Customer Support Request",
-            description=customer_message
+            description=customer_message,
+            session_id=session_id
         )
 
         return {

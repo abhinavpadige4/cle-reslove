@@ -1,13 +1,31 @@
 from agents.llm import llm
 from rag.retriever import get_retriever
 
+_UNRESOLVED_MARKERS = (
+    "do not have this information",
+    "don't have this information",
+    "do not have that information",
+    "don't have that information",
+    "not available in the context",
+    "could not find relevant information",
+    "i don't know",
+    "i do not know",
+)
+
+
+def _looks_unresolved(answer):
+    text = (answer or "").lower()
+    return any(marker in text for marker in _UNRESOLVED_MARKERS)
+
+
 def knowledge_agent(customer_message, chat_history=None):
     retriever = get_retriever()
     documents = retriever.invoke(customer_message)
     if not documents:
         return {
             "answer": "I could not find relevant information in our company documents.",
-            "sources": []
+            "sources": [],
+            "needs_human": True
         }
     context = "\n\n".join(document.page_content for document in documents)
     conversation = ""
@@ -45,5 +63,6 @@ def knowledge_agent(customer_message, chat_history=None):
     ))
     return {
         "answer": response.content,
-        "sources": sources
+        "sources": sources,
+        "needs_human": _looks_unresolved(response.content)
     }
